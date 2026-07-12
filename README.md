@@ -1,73 +1,125 @@
-# Honeygain CI
+[![Donate](https://img.shields.io/badge/-%E2%99%A5%20Donate-%23ff69b4)](https://hmlendea.go.ro/fund.html) [![Latest Release](https://img.shields.io/github/v/release/hmlendea/honeygain-pot-opener)](https://github.com/hmlendea/honeygain-pot-opener/releases/latest) [![Build Status](https://github.com/hmlendea/honeygain-pot-opener/actions/workflows/dotnet.yml/badge.svg)](https://github.com/hmlendea/honeygain-pot-opener/actions/workflows/dotnet.yml)
 
-This repository manages CI configuration for Honeygain auto-claim workflows.
+# Honeygain Pot Opener
 
-## Related Repositories
+Small .NET console app that logs into Honeygain, optionally claims available reward(s), and attempts to open the daily Lucky Pot.
 
-- `honeygain-auto` - GitHub Actions workflow for daily Lucky Pot claims
-- `HoneygainBot/` - Python Selenium-based bot as an alternative
+## What It Does
 
-## CI Workflow
+The app performs the following flow:
 
-The workflow runs `ghcr.io/xterna/honeygain-pot` Docker container to automatically claim Honeygain Lucky Pot rewards.
+1. Opens Honeygain login page.
+2. Accepts cookies if the cookie banner is shown.
+3. Logs in with the configured credentials.
+4. Waits for dashboard content.
+5. Tries to claim any available achievement reward (if present).
+6. Clicks the "Open Lucky Pot" button.
 
-### Required Secrets
+## Requirements
 
-- `HONEYGAIN_EMAIL` - Your Honeygain account email
-- `HONEYGAIN_PASSWORD` - Your Honeygain account password
+- .NET SDK (project targets `net10.0`)
+- A supported Selenium-compatible browser + driver available on your machine (the app uses `NuciWeb.Automation.Selenium` to initialize a WebDriver)
+- A Honeygain account
 
-### Running Locally
+## Configuration
 
-#### Option 1: Docker (Recommended for CI)
+Edit `appsettings.json`:
 
-```bash
-docker run --rm \
-  -e EMAIL="your-email@example.com" \
-  -e PASSWORD="your-password" \
-  ghcr.io/xterna/honeygain-pot
+```json
+{
+	"botSettings": {
+		"emailAddress": "your-email@example.com",
+		"password": "your-password"
+	},
+	"debugSettings": {
+		"isDebugMode": false
+	},
+	"nuciLoggerSettings": {
+		"logFilePath": "./logfile.log",
+		"minimumLevel": "Info",
+		"isFileOutputEnabled": true
+	}
+}
 ```
 
-#### Option 2: Python Selenium Bot (Alternative - no AVX required)
+### Config Notes
+
+- `botSettings.emailAddress`: Honeygain email
+- `botSettings.password`: Honeygain password
+- `debugSettings.isDebugMode`:
+	- `true` -> debug mode (non-headless)
+	- `false` -> headless mode
+- `nuciLoggerSettings.*`: controls logging output/verbosity
+
+## Run Locally
 
 ```bash
-cd /home/boy/HoneygainBot
-pip install -r requirements.txt
-# Create secrets.py with your credentials:
-# email = "your-email@example.com"
-# password = "your-password"
-python HoneygainBot.py
+dotnet restore
+dotnet run
 ```
 
-### Note
-
-The Docker container requires AVX support in the CPU. If you see "Illegal instruction" error, 
-your CPU doesn't support the required instructions or you're running in an environment 
-without AVX availability (use the Python Selenium bot as an alternative).
-
-**⚠️ Note for Python Selenium Bot:** The XPath selectors in the bot may need to be updated 
-to match Honeygain's current website structure. Check `/tmp/*.png` debug screenshots if 
-login fails and update the selectors in `HoneygainBot.py` accordingly.
-
-### Setup
-
-1. Copy `.env.example` to `.env` and fill in your Honeygain credentials
-2. For local Docker runs, pass credentials via `-e EMAIL=... -e PASSWORD=...`
-3. For GitHub Actions, add `HONEYGAIN_EMAIL` and `HONEYGAIN_PASSWORD` as repository secrets
-
-### Quick Start
+## Build
 
 ```bash
-# Run the CI (will auto-detect Docker or Python bot)
-./run_ci.sh
-
-# Or run manually with Docker
-docker run --rm \
-  -e EMAIL="your-email@example.com" \
-  -e PASSWORD="your-password" \
-  ghcr.io/xterna/honeygain-pot
+dotnet build -c Release
 ```
 
-### Workflow Files
+## Publish (optional)
 
-- `.github/workflows/lucky-pot.yml` - Runs every 8 hours (recommended)
-- `.github/workflows/lucky-pot-daily.yml` - Runs once daily
+```bash
+dotnet publish -c Release -o ./publish
+```
+
+There is also a helper script:
+
+```bash
+./release.sh
+```
+
+This script downloads and executes an external release helper from:
+`https://raw.githubusercontent.com/hmlendea/deployment-scripts/master/release/dotnet/10.0.sh`
+
+Piping into bash is an intensely controversial topic. Please review external scripts before running them in your environment.
+
+## Logging
+
+- Startup and operation logs are emitted through `NuciLog`.
+- Default file output path is `./logfile.log`.
+- Key operations logged: login and pot opening.
+
+## Troubleshooting
+
+- If login fails:
+	- Verify credentials in `appsettings.json`.
+	- Enable debug mode (`"isDebugMode": true`) to watch browser actions.
+- If the pot is not opened:
+	- The Lucky Pot may be unavailable at that time.
+	- UI or selector changes on Honeygain may require code updates.
+- If browser initialization fails:
+	- Ensure a supported browser/driver is installed and accessible.
+
+## Contributing
+
+Contributions are welcome.
+
+When contributing:
+
+- keep the project cross-platform
+- preserve the existing public API unless a breaking change is intentional
+- keep changes focused and consistent with the current coding style
+- update documentation when behavior changes
+- include tests for new behavior when a test project is available
+
+## Security Notes
+
+- Do not commit real credentials.
+- Prefer secret injection at runtime or local-only config handling.
+
+## Legal / Terms
+
+Use this project responsibly and ensure your usage complies with Honeygain terms and policies.
+
+## License
+
+Licensed under the GNU General Public License v3.0 or later.
+See [LICENSE](./LICENSE) for details.

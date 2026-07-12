@@ -1,8 +1,8 @@
 [![Donate](https://img.shields.io/badge/-%E2%99%A5%20Donate-%23ff69b4)](https://hmlendea.go.ro/fund.html) [![Latest Release](https://img.shields.io/github/v/release/hmlendea/honeygain-pot-opener)](https://github.com/hmlendea/honeygain-pot-opener/releases/latest) [![Build Status](https://github.com/hmlendea/honeygain-pot-opener/actions/workflows/dotnet.yml/badge.svg)](https://github.com/hmlendea/honeygain-pot-opener/actions/workflows/dotnet.yml)
 
-# Honeygain Pot Opener
+# Honeygain Pot Opener + Auto Claim CI
 
-Small .NET console app that logs into Honeygain, optionally claims available reward(s), and attempts to open the daily Lucky Pot.
+Small .NET console app that logs into Honeygain, optionally claims available reward(s), and attempts to open the daily Lucky Pot. Includes GitHub Actions for automated 24/7 operation.
 
 ## What It Does
 
@@ -15,7 +15,21 @@ The app performs the following flow:
 5. Tries to claim any available achievement reward (if present).
 6. Clicks the "Open Lucky Pot" button.
 
-## Requirements
+## GitHub Actions Auto-Claim (24/7)
+
+The workflow runs automatically every 8 hours (07:00, 15:00, 23:00 ICT) using GitHub Actions.
+
+### Setup Required Secrets
+
+Go to **Settings → Secrets and variables → Actions** and add:
+- `HONEYGAIN_EMAIL` - Your Honeygain account email
+- `HONEYGAIN_PASSWORD` - Your Honeygain account password
+
+### Manually Trigger
+
+Go to **Actions → Honeygain Lucky Pot Auto Claim → Run workflow**
+
+## Requirements (Local)
 
 - .NET SDK (project targets `net10.0`)
 - A supported Selenium-compatible browser + driver available on your machine (the app uses `NuciWeb.Automation.Selenium` to initialize a WebDriver)
